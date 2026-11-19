@@ -26,6 +26,33 @@ themeButton.addEventListener("click", () => {
   }
 });
 
+const mediaStage = document.querySelector("[data-media-stage]");
+if (mediaStage) {
+  const rig = mediaStage.querySelector("[data-media-rig]");
+  const canTilt = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  let frame = 0;
+
+  function resetTilt() {
+    cancelAnimationFrame(frame);
+    rig.style.removeProperty("--scene-x");
+    rig.style.removeProperty("--scene-y");
+  }
+
+  mediaStage.addEventListener("pointermove", event => {
+    if (!canTilt.matches || event.pointerType !== "mouse") return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const bounds = mediaStage.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width - .5;
+      const y = (event.clientY - bounds.top) / bounds.height - .5;
+      rig.style.setProperty("--scene-x", (-y * 20).toFixed(2) + "deg");
+      rig.style.setProperty("--scene-y", (x * 24).toFixed(2) + "deg");
+    });
+  });
+  mediaStage.addEventListener("pointerleave", resetTilt);
+  canTilt.addEventListener("change", resetTilt);
+}
+
 const copyButton = document.querySelector("[data-copy]");
 if (copyButton) copyButton.hidden = false;
 copyButton?.addEventListener("click", async () => {
