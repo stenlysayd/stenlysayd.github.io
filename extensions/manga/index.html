@@ -5,12 +5,56 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Katalog ekstensi Manga milik Stenlysayd.">
 <title>Manga · Stenly Extensions</title>
-<link rel="stylesheet" href="/assets/site.css">
-<script defer src="/assets/site.js"></script>
+<link rel="stylesheet" href="/assets/site.css?v=2">
+<script defer src="/assets/site.js?v=2"></script>
 </head>
 <body><a class="skip" href="#main">Ke konten utama</a><header class="site-header"><div class="wrap header-inner"><a href="/" class="brand" aria-label="Stenlysayd, beranda"><span class="mark" aria-hidden="true">S.</span><span>Stenlysayd</span></a><nav aria-label="Navigasi utama"><a href="/" >Portfolio</a><a href="/extensions/" aria-current="page">Extensions</a><a href="/guide/" >Panduan</a></nav><button class="theme" type="button" data-theme-toggle aria-label="Ganti tema warna">◐</button></div></header>
-<main id="main"><section class="wrap page-intro catalog-intro"><a class="trail" href="/extensions/">Extensions <span aria-hidden="true">/</span></a><h1>Manga.</h1><p>Katalog bacaan untuk Mihon dan fork yang mendukung extension 1.6.</p><nav class="switcher" aria-label="Jenis katalog"><a href="/extensions/manga/" aria-current="page">Manga</a><a href="/extensions/anime/" >Anime</a></nav></section>
-<section class="wrap install" aria-labelledby="install-title"><div><h2 id="install-title">Tambahkan repo</h2><p>Salin URL ini ke pengaturan extension store Mihon.</p></div><div><label class="sr-only" for="repo-url">URL repo Manga</label><div class="copy-box"><input id="repo-url" readonly value="https://raw.githubusercontent.com/stenlysayd/extensions/repo/index.pb"><button type="button" data-copy="#repo-url">Salin URL</button></div><div class="install-note"><span role="status" data-copy-status></span><a href="/guide/#instalasi">Panduan pemasangan <span aria-hidden="true">↗</span></a></div><div class="app-actions"><a class="primary" href="mihon://extension-store?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstenlysayd%2Fextensions%2Frepo%2Findex.pb">Buka di Mihon</a></div></div></section>
-<section class="wrap section" data-catalog="manga"><div class="section-head catalog-head"><h2>Daftar ekstensi.</h2><label class="search"><span class="sr-only">Cari ekstensi</span><input type="search" placeholder="Cari ekstensi…" data-filter></label></div><p role="status" data-catalog-status>Memuat katalog…</p><ul class="catalog-list" data-items></ul><noscript><p>Daftar interaktif memerlukan JavaScript. <a href="https://github.com/stenlysayd/extensions/releases">Buka daftar unduhan di GitHub</a>.</p></noscript><p class="catalog-source"><a href="https://github.com/stenlysayd/extensions-source">Kode sumber di GitHub <span aria-hidden="true">↗</span></a></p></section></main>
+<main id="main">
+  <section class="wrap page-intro catalog-intro">
+    <a class="trail" href="/extensions/"><span aria-hidden="true">←</span> Semua katalog</a>
+    <h1>Ekstensi Manga</h1>
+    <p>Unduhan untuk Mihon dan fork yang mendukung ekstensi 1.6.</p>
+    <nav class="switcher" aria-label="Jenis katalog">
+      <a href="/extensions/manga/" aria-current="page">Manga</a>
+      <a href="/extensions/anime/">Anime</a>
+    </nav>
+  </section>
+  <div class="wrap catalog-layout">
+    <aside class="install" aria-labelledby="install-title">
+      <h2 id="install-title">Pasang repo Manga</h2>
+      <div class="app-actions">
+        <a class="primary" href="mihon://extension-store?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstenlysayd%2Fextensions%2Frepo%2Findex.pb">Tambahkan di Mihon</a>
+      </div>
+      <details class="manual-install">
+        <summary>Tambah secara manual</summary>
+        <p>Tempel URL ini di pengaturan Extension stores di Mihon.</p>
+        <label class="sr-only" for="repo-url">URL repo Manga</label>
+        <div class="copy-box">
+          <input id="repo-url" readonly value="https://raw.githubusercontent.com/stenlysayd/extensions/repo/index.pb">
+          <button type="button" data-copy="#repo-url" hidden>Salin URL</button>
+        </div>
+        <p role="status" data-copy-status></p>
+      </details>
+      <a class="install-guide" href="/guide/#instalasi">Panduan pemasangan <span aria-hidden="true">↗</span></a>
+    </aside>
+    <section class="catalog" data-catalog="manga" data-downloads="https://github.com/stenlysayd/extensions/releases" aria-labelledby="catalog-title">
+      <div class="section-head catalog-head">
+        <h2 id="catalog-title">Daftar ekstensi</h2>
+        <label class="search">
+          <span class="sr-only">Cari nama atau domain sumber</span>
+          <input type="search" placeholder="Cari nama atau domain" data-filter disabled>
+        </label>
+      </div>
+      <div class="catalog-message">
+        <p role="status" data-catalog-status></p>
+        <button type="button" class="secondary" data-catalog-retry hidden>Coba lagi</button>
+        <button type="button" class="secondary" data-catalog-clear hidden>Hapus pencarian</button>
+      </div>
+      <ul class="catalog-list" data-items></ul>
+      <noscript><p>Daftar interaktif memerlukan JavaScript. <a href="https://github.com/stenlysayd/extensions/releases">Buka unduhan di GitHub</a>.</p></noscript>
+      <p class="catalog-source"><a href="https://github.com/stenlysayd/extensions-source">Kode sumber di GitHub <span aria-hidden="true">↗</span></a></p>
+    </section>
+  </div>
+</main>
 <footer class="wrap footer"><span>Eryl · Stenlysayd</span><span>Situs dan repo komunitas independen.</span><a href="https://github.com/stenlysayd">GitHub <span aria-hidden="true">↗</span></a></footer></body>
 </html>

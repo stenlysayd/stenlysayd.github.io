@@ -27,6 +27,7 @@ themeButton.addEventListener("click", () => {
 });
 
 const copyButton = document.querySelector("[data-copy]");
+if (copyButton) copyButton.hidden = false;
 copyButton?.addEventListener("click", async () => {
   const input = document.querySelector(copyButton.dataset.copy);
   const status = document.querySelector("[data-copy-status]");
@@ -36,7 +37,7 @@ copyButton?.addEventListener("click", async () => {
   } catch {
     input.focus();
     input.select();
-    status.textContent = "URL dipilih. Salin lewat menu perangkat.";
+    status.textContent = "URL dipilih. Gunakan perintah Salin di perangkat.";
   }
 });
 
@@ -46,22 +47,41 @@ const indexes = {
   anime: "https://raw.githubusercontent.com/stenlysayd/anime-repo/repo/index.json",
 };
 
-function makeCatalogRow(extension) {
+function sourceDomain(source) {
+  try {
+    return new URL(source.homeUrl).hostname;
+  } catch {
+    return "";
+  }
+}
+
+function makeCatalogRow(extension, domains) {
   const row = document.createElement("li");
   row.className = "catalog-row";
+  const badge = document.createElement("span");
+  badge.className = "catalog-icon";
+  badge.setAttribute("aria-hidden", "true");
+  const initial = extension.name.slice(0, 1);
+  badge.textContent = initial;
   const icon = document.createElement("img");
-  icon.src = extension.resources.iconUrl;
   icon.alt = "";
   icon.loading = "lazy";
   icon.width = 42;
   icon.height = 42;
+  icon.addEventListener("load", () => { icon.classList.add("is-loaded"); }, { once: true });
+  icon.addEventListener("error", () => { icon.remove(); }, { once: true });
+  if (extension.resources.iconUrl) {
+    badge.append(icon);
+    icon.src = extension.resources.iconUrl;
+  }
 
   const details = document.createElement("div");
   const title = document.createElement("h3");
   title.textContent = extension.name;
   const subtitle = document.createElement("p");
-  const languages = [...new Set(extension.sources.map(source => source.language))];
-  subtitle.textContent = [extension.versionName, ...languages.map(lang => lang === "id" ? "Indonesia" : lang)].join(" · ");
+  const languages = [...new Set(extension.sources.map(source => source.language).filter(Boolean))];
+  const meta = [extension.versionName, ...languages.map(lang => lang === "id" ? "Indonesia" : lang)];
+  subtitle.textContent = [...meta, ...domains].filter(Boolean).join(" · ");
   details.append(title, subtitle);
 
   const download = document.createElement("a");
@@ -69,33 +89,90 @@ function makeCatalogRow(extension) {
   download.className = "secondary";
   download.textContent = "APK ↓";
   download.setAttribute("aria-label", "Unduh APK " + extension.name);
-  row.append(icon, details, download);
+  row.append(badge, details, download);
   return row;
 }
 
-async function loadCatalog(section) {
+function setupCatalog(section) {
   const status = section.querySelector("[data-catalog-status]");
   const filter = section.querySelector("[data-filter]");
   const items = section.querySelector("[data-items]");
-  try {
-    const response = await fetch(indexes[section.dataset.catalog]);
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const index = await response.json();
-    const extensions = index.extensionList?.extensions ?? [];
-    const indexed = extensions.map(extension => ({
-      row: makeCatalogRow(extension),
-      query: [extension.name, ...extension.sources.map(source => source.name)].join(" ").toLowerCase(),
-    }));
-    const render = () => {
-      const query = filter.value.trim().toLowerCase();
-      const matches = indexed.filter(item => item.query.includes(query));
-      items.replaceChildren(...matches.map(item => item.row));
-      status.textContent = matches.length ? matches.length + " ekstensi" : "Tidak ada ekstensi yang cocok.";
-    };
-    filter.addEventListener("input", render);
-    render();
-  } catch {
-    status.textContent = "Katalog gagal dimuat. Muat ulang halaman untuk mencoba lagi.";
+  const retry = section.querySelector("[data-catalog-retry]");
+  const clear = section.querySelector("[data-catalog-clear]");
+  const fallback = document.createElement("a");
+  fallback.href = section.dataset.downloads;
+  fallback.className = "text-link";
+  fallback.textContent = "Unduhan di GitHub";
+  fallback.hidden = true;
+  retry.after(fallback);
+  let indexed = [];
+
+  function render() {
+    const query = filter.value.trim().toLowerCase();
+    const matches = indexed.filter(item => item.query.includes(query));
+    items.replaceChildren(...matches.map(item => item.row));
+    clear.hidden = !query || matches.length > 0;
+    if (indexed.length === 0) {
+      status.textContent = "Belum ada ekstensi di katalog ini.";
+    } else if (matches.length === 0) {
+      status.textContent = "Tidak ada ekstensi yang cocok.";
+    } else {
+      status.textContent = query ? matches.length + " dari " + indexed.length + " ekstensi" : indexed.length + " ekstensi";
+    }
   }
+
+  async function load(restoreFocus = false) {
+    const request = new AbortController();
+    const timer = setTimeout(() => request.abort(), 10000);
+    filter.disabled = true;
+    retry.hidden = !restoreFocus;
+    retry.disabled = true;
+    fallback.hidden = true;
+    clear.hidden = true;
+    items.setAttribute("aria-busy", "true");
+    status.textContent = "Memuat katalog…";
+    const focusStayed = () => restoreFocus && [retry, document.body].includes(document.activeElement);
+    try {
+      const response = await fetch(indexes[section.dataset.catalog], {
+        signal: request.signal,
+        cache: restoreFocus ? "reload" : "default",
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const index = await response.json();
+      if (!index.extensionList) throw new Error("Katalog tidak tersedia");
+      const extensions = index.extensionList.extensions ?? [];
+      indexed = extensions.map(extension => {
+        const domains = [...new Set(extension.sources.map(sourceDomain).filter(Boolean))];
+        return {
+          row: makeCatalogRow(extension, domains),
+          query: [extension.name, ...extension.sources.map(source => source.name), ...domains].join(" ").toLowerCase(),
+        };
+      });
+      filter.disabled = indexed.length === 0;
+      if (focusStayed()) (filter.disabled ? status : filter).focus();
+      retry.hidden = true;
+      render();
+    } catch {
+      const hadFocus = focusStayed();
+      status.textContent = "Katalog gagal dimuat.";
+      retry.hidden = false;
+      retry.disabled = false;
+      fallback.hidden = false;
+      if (hadFocus) retry.focus();
+    } finally {
+      clearTimeout(timer);
+      items.setAttribute("aria-busy", "false");
+    }
+  }
+
+  status.tabIndex = -1;
+  filter.addEventListener("input", render);
+  retry.addEventListener("click", () => load(true));
+  clear.addEventListener("click", () => {
+    filter.value = "";
+    filter.focus();
+    render();
+  });
+  load();
 }
-if (catalog) loadCatalog(catalog);
+if (catalog) setupCatalog(catalog);
