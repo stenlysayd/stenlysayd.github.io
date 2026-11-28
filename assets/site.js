@@ -168,6 +168,18 @@ function setupCatalog(section) {
       const index = await response.json();
       if (!index.extensionList) throw new Error("Katalog tidak tersedia");
       const extensions = index.extensionList.extensions ?? [];
+      const releasedVersions = new Map(extensions.map(extension => [extension.packageName, extension.versionName]));
+      for (const update of section.querySelectorAll("[data-update-package]")) {
+        const releasedVersion = releasedVersions.get(update.dataset.updatePackage);
+        const updateStatus = update.querySelector("[data-update-status]");
+        if (releasedVersion === update.dataset.updateVersion) {
+          updateStatus.textContent = "· Tersedia di repo";
+        } else if (releasedVersion) {
+          updateStatus.textContent = "· Versi di repo: " + releasedVersion;
+        } else {
+          updateStatus.textContent = "· Belum tercantum di repo";
+        }
+      }
       indexed = extensions.map(extension => {
         const domains = [...new Set(extension.sources.map(sourceDomain).filter(Boolean))];
         return {
