@@ -133,15 +133,17 @@ function makeCatalogRow(extension, domains, languages, content) {
   const title = document.createElement("h3");
   title.textContent = extension.name;
   const subtitle = document.createElement("p");
-  const meta = [extension.versionName, ...languages.map(languageLabel)];
+  const meta = [...(content ? [] : [extension.versionName]), ...languages.map(languageLabel)];
   subtitle.textContent = [...meta, ...domains].filter(Boolean).join(" · ");
   details.append(title, subtitle);
+  const actions = document.createElement("div");
+  actions.className = "catalog-actions";
   if (content) {
     const rating = document.createElement("span");
     rating.className = "catalog-rating";
     rating.dataset.rating = content[0];
-    rating.textContent = content[1];
-    details.append(rating);
+    rating.textContent = [content[1], extension.versionName].filter(Boolean).join(" · ");
+    actions.append(rating);
   }
 
   const download = document.createElement("a");
@@ -149,7 +151,8 @@ function makeCatalogRow(extension, domains, languages, content) {
   download.className = "secondary";
   download.textContent = "APK ↓";
   download.setAttribute("aria-label", "Unduh APK " + extension.name);
-  row.append(badge, details, download);
+  actions.append(download);
+  row.append(badge, details, actions);
   return row;
 }
 
@@ -162,7 +165,9 @@ function setupCatalog(section) {
   const language = section.querySelector("[data-catalog-language]");
   const sort = section.querySelector("[data-catalog-sort]");
   const content = section.querySelector("[data-catalog-content]");
-  const controls = [filter, language, sort, content].filter(Boolean);
+  const languageOptions = language?.querySelector("[data-language-options]");
+  const languageSummary = language?.querySelector("[data-language-summary]");
+  const controls = [filter, languageOptions, sort, content].filter(Boolean);
   const advanced = Boolean(language);
   const fallback = document.createElement("a");
   fallback.href = section.dataset.downloads;
@@ -174,13 +179,18 @@ function setupCatalog(section) {
 
   function render() {
     const query = filter.value.trim().toLowerCase();
-    const selectedLanguage = language?.value ?? "";
-    const selectedContent = content?.value ?? "";
-    const direction = sort?.value === "desc" ? -1 : 1;
-    const filtered = Boolean(query || selectedLanguage || selectedContent);
+    const selectedLanguages = [...(languageOptions?.querySelectorAll("input:checked") ?? [])].map(option => option.value);
+    const selectedContent = content?.querySelector("input:checked")?.value ?? "";
+    const direction = sort?.querySelector("input:checked")?.value === "desc" ? -1 : 1;
+    const matchesLanguage = code => selectedLanguages.length === 0 || selectedLanguages.includes(code);
+    const filtered = Boolean(query || selectedLanguages.length || selectedContent);
+    if (languageSummary) {
+      languageSummary.textContent = !selectedLanguages.length ? "Semua bahasa" :
+        selectedLanguages.length === 1 ? languageLabel(selectedLanguages[0]) : selectedLanguages.length + " bahasa dipilih";
+    }
     const matches = indexed.filter(item =>
       item.query.includes(query) &&
-      (!selectedLanguage || item.languages.includes(selectedLanguage)) &&
+      (!selectedLanguages.length || item.languages.some(matchesLanguage)) &&
       (!selectedContent || item.content === selectedContent)
     );
     if (advanced) matches.sort((a, b) => direction * catalogCollator.compare(a.name, b.name));
@@ -193,7 +203,7 @@ function setupCatalog(section) {
     } else {
       const count = filtered ? matches.length + " dari " + indexed.length : indexed.length;
       const sourceCount = matches.reduce((total, item) => total + item.sources.filter(
-        source => !selectedLanguage || source.language === selectedLanguage
+        source => matchesLanguage(source.language)
       ).length, 0);
       status.textContent = count + " ekstensi" + (advanced ? " · " + sourceCount + " sumber" : "");
     }
@@ -247,12 +257,19 @@ function setupCatalog(section) {
           ), ...domains].join(" ").toLowerCase(),
         };
       });
-      if (language) {
-        const selected = language.value;
+      if (languageOptions) {
+        const selected = new Set([...languageOptions.querySelectorAll("input:checked")].map(input => input.value));
         const codes = [...new Set(indexed.flatMap(item => item.languages))];
         codes.sort((a, b) => catalogCollator.compare(languageLabel(a), languageLabel(b)));
-        language.replaceChildren(new Option("Semua bahasa", ""), ...codes.map(code => new Option(languageLabel(code), code)));
-        if (codes.includes(selected)) language.value = selected;
+        languageOptions.replaceChildren(...codes.map(code => {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.value = code;
+          input.checked = selected.has(code);
+          label.append(input, " " + languageLabel(code));
+          return label;
+        }));
       }
       controls.forEach(control => { control.disabled = indexed.length === 0; });
       if (focusStayed()) (filter.disabled ? status : filter).focus();
@@ -273,13 +290,16 @@ function setupCatalog(section) {
 
   status.tabIndex = -1;
   filter.addEventListener("input", render);
-  [language, sort, content].forEach(control => control?.addEventListener("change", render));
+  [languageOptions, sort, content].forEach(control => control?.addEventListener("change", render));
   retry.addEventListener("click", () => load(true));
   clear.addEventListener("click", () => {
     filter.value = "";
-    if (language) language.value = "";
-    if (sort) sort.value = "asc";
-    if (content) content.value = "";
+    languageOptions?.querySelectorAll("input").forEach(input => { input.checked = false; });
+    [sort, content].forEach(group => {
+      const first = group?.querySelector("input");
+      if (first) first.checked = true;
+    });
+    if (language) language.open = false;
     filter.focus();
     render();
   });

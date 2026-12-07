@@ -222,6 +222,102 @@ h2 { font-size: clamp(2.15rem, 5.5vw, 3.6rem); }
 .catalog-row h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
 .catalog-row p { overflow-wrap: anywhere; font-size: .83rem; font-variant-numeric: tabular-nums; }
 .catalog-source { font-size: .9rem; }
+.anime-directory .header-inner { min-height: 62px; }
+.anime-layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 196px) minmax(0, 820px);
+  gap: clamp(20px, 5vw, 64px);
+  min-height: 68vh;
+  align-items: start;
+  padding-block: 32px 56px;
+}
+.anime-sidebar { position: sticky; top: 20px; }
+.anime-navigation { display: grid; gap: 2px; border-inline-end: 1px solid var(--line); padding-inline-end: 18px; }
+.anime-navigation a {
+  padding: 8px 10px;
+  border-radius: 5px;
+  color: var(--mute);
+  text-decoration: none;
+  font-size: .92rem;
+}
+.anime-navigation a:hover, .anime-navigation a[aria-current] { background: var(--panel); color: var(--ink); }
+.anime-navigation a[aria-current] { box-shadow: inset 3px 0 0 var(--link); font-weight: 700; }
+.anime-directory .catalog { grid-column: 2; }
+.anime-heading h1 { font: 750 clamp(1.95rem, 4.5vw, 2.9rem)/1.12 var(--body); letter-spacing: -.045em; }
+.anime-install { margin-block: 14px 20px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 7px; }
+.anime-install > summary { min-height: 40px; padding-block: 6px; font-size: .9rem; }
+.anime-install .app-actions { margin-block: 4px 10px; }
+.anime-install .install-guide { display: inline-block; margin-block: 7px 12px; }
+.anime-directory .catalog-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 0 0 16px;
+  margin: 0;
+  gap: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.anime-directory .catalog-field, .catalog-choice {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.anime-directory .catalog-field input[type="search"] { min-height: 40px; }
+.language-picker {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.language-picker summary { min-height: 38px; padding: 7px 10px; font-weight: 400; }
+.language-picker fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 2px 12px;
+  margin: 0;
+  padding: 4px 10px 10px;
+  border: 0;
+}
+.language-picker label { display: flex; align-items: center; min-height: 32px; gap: 5px; }
+.anime-directory .language-picker input { width: auto; min-height: 0; accent-color: var(--link); }
+.catalog-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: .88rem;
+}
+.catalog-choice legend { float: inline-start; width: 110px; margin-inline-end: 12px; font-weight: 600; }
+.catalog-choice label { display: inline-flex; min-height: 32px; align-items: center; gap: 5px; }
+.catalog-choice input { margin: 0; accent-color: var(--link); }
+.anime-directory .catalog-message { min-height: 48px; padding-top: 6px; }
+.anime-directory .catalog-list { margin-top: 0; }
+.anime-directory .catalog-row { min-height: 66px; gap: 12px; }
+.catalog-actions { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 8px; }
+.catalog-actions .catalog-rating { margin: 0; }
+.anime-directory .catalog-actions .secondary { min-height: 36px; padding: 5px 9px; }
+.anime-updates { margin-top: 20px; }
+@media (max-width: 760px) {
+  .anime-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block-start: 14px; }
+  .anime-sidebar { position: static; }
+  .anime-navigation { display: flex; flex-wrap: wrap; border: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; }
+  .anime-navigation a { padding: 5px 8px; }
+  .anime-directory .catalog { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 480px) {
+  .anime-directory .catalog-field { grid-template-columns: 1fr; gap: 4px; }
+  .catalog-choice legend { float: none; width: auto; margin: 0; }
+  .anime-directory .catalog-row { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; }
+  .anime-directory .catalog-icon, .anime-directory .catalog-icon img { width: 34px; height: 34px; }
+  .anime-directory .catalog-actions { flex-direction: column; align-items: end; gap: 4px; }
+  .catalog-actions .catalog-rating { white-space: nowrap; }
+}
 .guide-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px; padding-bottom: 64px; }
 .guide-nav { display: grid; align-content: start; gap: 2px; border-top: 1px solid var(--line); }
 .guide-nav a { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; text-decoration: none; }
