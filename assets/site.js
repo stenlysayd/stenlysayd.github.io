@@ -70,9 +70,41 @@ copyButton?.addEventListener("click", async () => {
 
 const catalog = document.querySelector("[data-catalog]");
 const indexes = {
-  manga: "https://raw.githubusercontent.com/stenlysayd/extensions/repo/index.json",
-  anime: "https://raw.githubusercontent.com/stenlysayd/anime-repo/refs/heads/repo/index.json",
+  manga: {
+    repo: "stenlysayd/extensions",
+    branch: "repo",
+    fallback: "https://raw.githubusercontent.com/stenlysayd/extensions/repo/index.json",
+  },
+  anime: {
+    repo: "stenlysayd/anime-repo",
+    branch: "repo",
+    fallback: "https://raw.githubusercontent.com/stenlysayd/anime-repo/refs/heads/repo/index.json",
+  },
 };
+
+async function resolveCatalogUrl(kind, signal) {
+  const entry = indexes[kind];
+  try {
+    const commitResponse = await fetch(
+      `https://api.github.com/repos/${entry.repo}/commits/${entry.branch}`,
+      {
+        signal,
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github.sha" },
+      }
+    );
+    if (commitResponse.ok) {
+      const sha = (await commitResponse.text()).trim();
+      if (/^[0-9a-f]{40}$/i.test(sha)) {
+        return `https://raw.githubusercontent.com/${entry.repo}/${sha}/index.json`;
+      }
+    }
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    // Fall back to branch URL if GitHub API is unreachable or rate-limited.
+  }
+  return `${entry.fallback}?_=${Date.now()}`;
+}
 
 function sourceDomain(source) {
   try {
@@ -221,7 +253,7 @@ function setupCatalog(section) {
     status.textContent = "Memuat katalog…";
     const focusStayed = () => restoreFocus && [retry, document.body].includes(document.activeElement);
     try {
-      const catalogUrl = `${indexes[section.dataset.catalog]}?_=${Date.now()}`;
+      const catalogUrl = await resolveCatalogUrl(section.dataset.catalog, request.signal);
       const response = await fetch(catalogUrl, {
         signal: request.signal,
         cache: "no-store",
