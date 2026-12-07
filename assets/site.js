@@ -221,9 +221,10 @@ function setupCatalog(section) {
     status.textContent = "Memuat katalog…";
     const focusStayed = () => restoreFocus && [retry, document.body].includes(document.activeElement);
     try {
-      const response = await fetch(indexes[section.dataset.catalog], {
+      const catalogUrl = `${indexes[section.dataset.catalog]}?_=${Date.now()}`;
+      const response = await fetch(catalogUrl, {
         signal: request.signal,
-        cache: restoreFocus ? "reload" : "default",
+        cache: "no-store",
       });
       if (!response.ok) throw new Error("HTTP " + response.status);
       const index = await response.json();
