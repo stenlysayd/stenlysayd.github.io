@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Katalog ekstensi Anime milik Stenlysayd.">
 <title>Anime · Stenly Extensions</title>
-<link rel="stylesheet" href="/assets/site.css?v=4">
-<script defer src="/assets/site.js?v=4"></script>
+<link rel="stylesheet" href="/assets/site.css?v=5">
+<script defer src="/assets/site.js?v=5"></script>
 </head>
 <body><a class="skip" href="#main">Ke konten utama</a><header class="site-header"><div class="wrap header-inner"><a href="/" class="brand" aria-label="Stenlysayd, beranda"><span class="mark" aria-hidden="true">S.</span><span>Stenlysayd</span></a><nav aria-label="Navigasi utama"><a href="/" >Portfolio</a><a href="/extensions/" aria-current="page">Extensions</a><a href="/guide/" >Panduan</a></nav><button class="theme" type="button" data-theme-toggle aria-label="Ganti tema warna">◐</button></div></header>
 <main id="main">
@@ -41,15 +41,39 @@
     <section class="catalog" data-catalog="anime" data-downloads="https://github.com/stenlysayd/anime-repo/tree/repo/apk" aria-labelledby="catalog-title">
       <div class="section-head catalog-head">
         <h2 id="catalog-title">Daftar ekstensi</h2>
-        <label class="search">
-          <span class="sr-only">Cari nama atau domain sumber</span>
-          <input type="search" placeholder="Cari nama atau domain" data-filter disabled>
+      </div>
+      <div class="catalog-filters" role="group" aria-label="Filter ekstensi">
+        <label class="catalog-field catalog-field--search">
+          <span>Pencarian</span>
+          <input type="search" placeholder="Cari nama, ID, atau URL" data-filter disabled>
+        </label>
+        <label class="catalog-field">
+          <span>Bahasa</span>
+          <select data-catalog-language disabled>
+            <option value="">Semua bahasa</option>
+          </select>
+        </label>
+        <label class="catalog-field">
+          <span>Urutkan nama</span>
+          <select data-catalog-sort disabled>
+            <option value="asc">A–Z</option>
+            <option value="desc">Z–A</option>
+          </select>
+        </label>
+        <label class="catalog-field">
+          <span>Konten</span>
+          <select data-catalog-content disabled>
+            <option value="">Semua konten</option>
+            <option value="safe">Aman</option>
+            <option value="mixed">Campuran</option>
+            <option value="nsfw">Dewasa (18+)</option>
+          </select>
         </label>
       </div>
       <div class="catalog-message">
         <p role="status" data-catalog-status></p>
         <button type="button" class="secondary" data-catalog-retry hidden>Coba lagi</button>
-        <button type="button" class="secondary" data-catalog-clear hidden>Hapus pencarian</button>
+        <button type="button" class="secondary" data-catalog-clear hidden>Reset filter</button>
       </div>
       <ul class="catalog-list" data-items></ul>
       <noscript><p>Daftar interaktif memerlukan JavaScript. <a href="https://github.com/stenlysayd/anime-repo/tree/repo/apk">Buka unduhan di GitHub</a>.</p></noscript>

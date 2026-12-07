@@ -71,7 +71,7 @@ copyButton?.addEventListener("click", async () => {
 const catalog = document.querySelector("[data-catalog]");
 const indexes = {
   manga: "https://raw.githubusercontent.com/stenlysayd/extensions/repo/index.json",
-  anime: "https://raw.githubusercontent.com/stenlysayd/anime-repo/repo/index.json",
+  anime: "https://raw.githubusercontent.com/stenlysayd/anime-repo/refs/heads/repo/index.json",
 };
 
 function sourceDomain(source) {
@@ -82,7 +82,34 @@ function sourceDomain(source) {
   }
 }
 
-function makeCatalogRow(extension, domains) {
+const languageNames = new Intl.DisplayNames(["id"], { type: "language" });
+const catalogCollator = new Intl.Collator("id", { sensitivity: "base", numeric: true });
+
+function languageLabel(code) {
+  if (code === "all") return "Multibahasa";
+  if (code === "other") return "Lainnya";
+  try {
+    return languageNames.of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+function contentLabel(value) {
+  const content = {
+    1: ["safe", "Aman"],
+    2: ["mixed", "Campuran"],
+    3: ["nsfw", "Dewasa (18+)"],
+  };
+  const codes = {
+    CONTENT_WARNING_SAFE: 1,
+    CONTENT_WARNING_MIXED: 2,
+    CONTENT_WARNING_NSFW: 3,
+  };
+  return content[codes[value] ?? value] ?? ["unknown", "Belum diklasifikasikan"];
+}
+
+function makeCatalogRow(extension, domains, languages, content) {
   const row = document.createElement("li");
   row.className = "catalog-row";
   const badge = document.createElement("span");
@@ -106,10 +133,16 @@ function makeCatalogRow(extension, domains) {
   const title = document.createElement("h3");
   title.textContent = extension.name;
   const subtitle = document.createElement("p");
-  const languages = [...new Set(extension.sources.map(source => source.language).filter(Boolean))];
-  const meta = [extension.versionName, ...languages.map(lang => lang === "id" ? "Indonesia" : lang)];
+  const meta = [extension.versionName, ...languages.map(languageLabel)];
   subtitle.textContent = [...meta, ...domains].filter(Boolean).join(" · ");
   details.append(title, subtitle);
+  if (content) {
+    const rating = document.createElement("span");
+    rating.className = "catalog-rating";
+    rating.dataset.rating = content[0];
+    rating.textContent = content[1];
+    details.append(rating);
+  }
 
   const download = document.createElement("a");
   download.href = extension.resources.apkUrl;
@@ -126,6 +159,11 @@ function setupCatalog(section) {
   const items = section.querySelector("[data-items]");
   const retry = section.querySelector("[data-catalog-retry]");
   const clear = section.querySelector("[data-catalog-clear]");
+  const language = section.querySelector("[data-catalog-language]");
+  const sort = section.querySelector("[data-catalog-sort]");
+  const content = section.querySelector("[data-catalog-content]");
+  const controls = [filter, language, sort, content].filter(Boolean);
+  const advanced = Boolean(language);
   const fallback = document.createElement("a");
   fallback.href = section.dataset.downloads;
   fallback.className = "text-link";
@@ -136,22 +174,35 @@ function setupCatalog(section) {
 
   function render() {
     const query = filter.value.trim().toLowerCase();
-    const matches = indexed.filter(item => item.query.includes(query));
+    const selectedLanguage = language?.value ?? "";
+    const selectedContent = content?.value ?? "";
+    const direction = sort?.value === "desc" ? -1 : 1;
+    const filtered = Boolean(query || selectedLanguage || selectedContent);
+    const matches = indexed.filter(item =>
+      item.query.includes(query) &&
+      (!selectedLanguage || item.languages.includes(selectedLanguage)) &&
+      (!selectedContent || item.content === selectedContent)
+    );
+    if (advanced) matches.sort((a, b) => direction * catalogCollator.compare(a.name, b.name));
     items.replaceChildren(...matches.map(item => item.row));
-    clear.hidden = !query || matches.length > 0;
+    clear.hidden = advanced ? !filtered && direction === 1 : !query || matches.length > 0;
     if (indexed.length === 0) {
       status.textContent = "Belum ada ekstensi di katalog ini.";
     } else if (matches.length === 0) {
       status.textContent = "Tidak ada ekstensi yang cocok.";
     } else {
-      status.textContent = query ? matches.length + " dari " + indexed.length + " ekstensi" : indexed.length + " ekstensi";
+      const count = filtered ? matches.length + " dari " + indexed.length : indexed.length;
+      const sourceCount = matches.reduce((total, item) => total + item.sources.filter(
+        source => !selectedLanguage || source.language === selectedLanguage
+      ).length, 0);
+      status.textContent = count + " ekstensi" + (advanced ? " · " + sourceCount + " sumber" : "");
     }
   }
 
   async function load(restoreFocus = false) {
     const request = new AbortController();
     const timer = setTimeout(() => request.abort(), 10000);
-    filter.disabled = true;
+    controls.forEach(control => { control.disabled = true; });
     retry.hidden = !restoreFocus;
     retry.disabled = true;
     fallback.hidden = true;
@@ -181,13 +232,29 @@ function setupCatalog(section) {
         }
       }
       indexed = extensions.map(extension => {
-        const domains = [...new Set(extension.sources.map(sourceDomain).filter(Boolean))];
+        const sources = extension.sources ?? [];
+        const domains = [...new Set(sources.map(sourceDomain).filter(Boolean))];
+        const languages = [...new Set(sources.map(source => source.language).filter(Boolean))];
+        const rating = contentLabel(extension.contentWarning);
         return {
-          row: makeCatalogRow(extension, domains),
-          query: [extension.name, ...extension.sources.map(source => source.name), ...domains].join(" ").toLowerCase(),
+          name: extension.name,
+          row: makeCatalogRow(extension, domains, languages, advanced ? rating : null),
+          sources,
+          languages,
+          content: rating[0],
+          query: [extension.name, extension.packageName, ...sources.flatMap(source =>
+            [source.name, source.id, source.homeUrl, ...(source.mirrorUrls ?? [])]
+          ), ...domains].join(" ").toLowerCase(),
         };
       });
-      filter.disabled = indexed.length === 0;
+      if (language) {
+        const selected = language.value;
+        const codes = [...new Set(indexed.flatMap(item => item.languages))];
+        codes.sort((a, b) => catalogCollator.compare(languageLabel(a), languageLabel(b)));
+        language.replaceChildren(new Option("Semua bahasa", ""), ...codes.map(code => new Option(languageLabel(code), code)));
+        if (codes.includes(selected)) language.value = selected;
+      }
+      controls.forEach(control => { control.disabled = indexed.length === 0; });
       if (focusStayed()) (filter.disabled ? status : filter).focus();
       retry.hidden = true;
       render();
@@ -206,9 +273,13 @@ function setupCatalog(section) {
 
   status.tabIndex = -1;
   filter.addEventListener("input", render);
+  [language, sort, content].forEach(control => control?.addEventListener("change", render));
   retry.addEventListener("click", () => load(true));
   clear.addEventListener("click", () => {
     filter.value = "";
+    if (language) language.value = "";
+    if (sort) sort.value = "asc";
+    if (content) content.value = "";
     filter.focus();
     render();
   });
