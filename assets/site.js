@@ -53,19 +53,22 @@ if (mediaStage) {
   canTilt.addEventListener("change", resetTilt);
 }
 
-const copyButton = document.querySelector("[data-copy]");
-if (copyButton) copyButton.hidden = false;
-copyButton?.addEventListener("click", async () => {
-  const input = document.querySelector(copyButton.dataset.copy);
-  const status = document.querySelector("[data-copy-status]");
-  try {
-    await navigator.clipboard.writeText(input.value);
-    status.textContent = "URL disalin.";
-  } catch {
-    input.focus();
-    input.select();
-    status.textContent = "URL dipilih. Gunakan perintah Salin di perangkat.";
-  }
+document.querySelectorAll("[data-copy]").forEach(button => {
+  const input = document.querySelector(button.dataset.copy);
+  const status = button.closest("details")?.querySelector("[data-copy-status]") ??
+    document.querySelector("[data-copy-status]");
+  if (!input || !status) return;
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      status.textContent = "URL disalin.";
+    } catch {
+      input.focus();
+      input.select();
+      status.textContent = "URL dipilih. Gunakan perintah Salin di perangkat.";
+    }
+  });
 });
 
 const catalog = document.querySelector("[data-catalog]");
@@ -158,7 +161,7 @@ function makeCatalogRow(extension, domains, languages, content) {
   icon.addEventListener("error", () => { icon.remove(); }, { once: true });
   if (extension.resources.iconUrl) {
     badge.append(icon);
-    icon.src = extension.resources.iconUrl;
+    icon.dataset.src = extension.resources.iconUrl;
   }
 
   const details = document.createElement("div");
@@ -197,9 +200,14 @@ function setupCatalog(section) {
   const language = section.querySelector("[data-catalog-language]");
   const sort = section.querySelector("[data-catalog-sort]");
   const content = section.querySelector("[data-catalog-content]");
+  const showAdult = section.querySelector("[data-show-adult]");
+  if (showAdult) {
+    showAdult.checked = false;
+    showAdult.closest("label").hidden = false;
+  }
   const languageOptions = language?.querySelector("[data-language-options]");
   const languageSummary = language?.querySelector("[data-language-summary]");
-  const controls = [filter, languageOptions, sort, content].filter(Boolean);
+  const controls = [filter, languageOptions, sort, content, showAdult].filter(Boolean);
   const advanced = Boolean(language);
   const fallback = document.createElement("a");
   fallback.href = section.dataset.downloads;
@@ -220,12 +228,22 @@ function setupCatalog(section) {
       languageSummary.textContent = !selectedLanguages.length ? "Semua bahasa" :
         selectedLanguages.length === 1 ? languageLabel(selectedLanguages[0]) : selectedLanguages.length + " bahasa dipilih";
     }
-    const matches = indexed.filter(item =>
+    const visible = showAdult && !showAdult.checked
+      ? indexed.filter(item => item.content !== "nsfw") : indexed;
+    const hiddenCount = indexed.length - visible.length;
+    const matches = visible.filter(item =>
       item.query.includes(query) &&
       (!selectedLanguages.length || item.languages.some(matchesLanguage)) &&
       (!selectedContent || item.content === selectedContent)
     );
     if (advanced) matches.sort((a, b) => direction * catalogCollator.compare(a.name, b.name));
+    for (const item of matches) {
+      const icon = item.row.querySelector("img[data-src]");
+      if (icon) {
+        icon.src = icon.dataset.src;
+        delete icon.dataset.src;
+      }
+    }
     items.replaceChildren(...matches.map(item => item.row));
     clear.hidden = advanced ? !filtered && direction === 1 : !query || matches.length > 0;
     if (indexed.length === 0) {
@@ -233,11 +251,14 @@ function setupCatalog(section) {
     } else if (matches.length === 0) {
       status.textContent = "Tidak ada ekstensi yang cocok.";
     } else {
-      const count = filtered ? matches.length + " dari " + indexed.length : indexed.length;
+      const count = filtered ? matches.length + " dari " + visible.length : visible.length;
       const sourceCount = matches.reduce((total, item) => total + item.sources.filter(
         source => matchesLanguage(source.language)
       ).length, 0);
       status.textContent = count + " ekstensi" + (advanced ? " · " + sourceCount + " sumber" : "");
+    }
+    if (hiddenCount) {
+      status.textContent += " · " + hiddenCount + " ekstensi dewasa disembunyikan";
     }
   }
 
@@ -281,7 +302,7 @@ function setupCatalog(section) {
         const rating = contentLabel(extension.contentWarning);
         return {
           name: extension.name,
-          row: makeCatalogRow(extension, domains, languages, advanced ? rating : null),
+          row: makeCatalogRow(extension, domains, languages, rating),
           sources,
           languages,
           content: rating[0],
@@ -323,7 +344,7 @@ function setupCatalog(section) {
 
   status.tabIndex = -1;
   filter.addEventListener("input", render);
-  [languageOptions, sort, content].forEach(control => control?.addEventListener("change", render));
+  [languageOptions, sort, content, showAdult].forEach(control => control?.addEventListener("change", render));
   retry.addEventListener("click", () => load(true));
   clear.addEventListener("click", () => {
     filter.value = "";

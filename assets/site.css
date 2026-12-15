@@ -381,3 +381,40 @@ details p { padding-bottom: 16px; }
   .errors div { grid-template-columns: 95px 1fr; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Eriyomi and manga distribution */
+.project-card--eriyomi {
+  --project-accent: #77e4c6;
+  grid-column: 1 / -1;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 24px;
+  background: var(--panel);
+}
+.project-card--eriyomi h3 { margin-top: 8px; }
+.project-card--eriyomi:hover { background: var(--paper); }
+.project-download { display: flex; align-items: center; gap: 16px; font-weight: 600; }
+.manga-visibility { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9rem; cursor: pointer; }
+.manga-visibility input { width: 18px; height: 18px; flex: none; accent-color: var(--link); margin: 0; }
+.catalog-layout--manga .install > * { min-width: 0; }
+.catalog-layout--manga .manual-install + .manual-install { margin-top: -16px; border-top: 0; }
+.catalog-layout--manga .catalog-actions { flex-direction: column; align-items: end; }
+.catalog-layout--manga .catalog-actions .secondary { min-height: 40px; padding-block: 5px; }
+.header-inner nav { flex-wrap: wrap; gap: 0 clamp(12px, 2.2vw, 26px); }
+@media (min-width: 621px) and (max-width: 760px) {
+  .header-inner { gap: 10px; }
+  .header-inner nav a { font-size: .86rem; }
+}
+@media (max-width: 620px) {
+  .header-inner nav { justify-content: space-between; gap: 0 8px; }
+  .header-inner nav a { font-size: clamp(.76rem, 3.6vw, .94rem); }
+  .project-card--eriyomi { grid-template-columns: 1fr auto; gap: 16px; }
+  .project-card--eriyomi > img { width: 52px; }
+  .project-card--eriyomi > div { grid-row: 2; grid-column: 1 / -1; }
+  .catalog-layout--manga .catalog-row { grid-template-columns: 42px minmax(0, 1fr); gap: 8px 12px; }
+  .catalog-layout--manga .catalog-actions { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (max-width: 390px) {
+  .catalog-layout--manga .app-actions { grid-template-columns: minmax(0, 1fr); }
+}
